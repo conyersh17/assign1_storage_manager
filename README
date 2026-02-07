@@ -1,0 +1,97 @@
+Overview
+This project implements a simple storage manager for page-based file handling as part of a database system assignment. The storage manager provides functionalities to create, open, close, destroy page files, and read/write fixed-size pages within those files. Eac_h page has a constant size defined by PAGE_SIZE.
+
+Design approach
+The storage manager is implemented using a standard POSIX file. Page size (PAGE_SIZE) and return codes (RC) are defined in dberror.h and used consistently across the implementation.
+
+Data structures
+SM_FileHandle
+    Represents an open page file and stores metadata required for file operations:
+        fileName: name of the page file
+        totalNumPages: total number of pages currently stored in the file
+        curPagePos: current page position used by relative read/write operations
+        mgmtInfo: pointer used to store additional management information
+When a file is opened, curPagePos is inititialized to 0 (first page), and totalNumPages is computed based on file size. mgmtInfo is used for bookkeeping.
+
+SM_PageHandle
+    A page handle is a pointer to a block of memory that holds exactly one page of data. Any read or write operation assumes that the page handle points to a previously allocated memory region of at least PAGE_SIZE bytes.
+
+Page layout
+    Each page file is organized as a seuqence of fixed-size pages. Byte offsets are calculated as:
+        page_offset = pageNum * PAGE_SIZE
+
+Code structure
+    storage_mgr.c
+        Implements all functions defined in storage_mgr.h, including:
+            Page file creation and deletion
+            Opening and closing page files
+            Reading blocks (first, last, current, next, previous, or by page number)
+            Writing blocks and appending empty pages
+            Ensuring a minimum file capacity
+    storage_mgr.h
+            Defines the storage manager interface, data structures, and function prototypes.
+    dberror.h
+            Provides return codes (RC) used for error handling.
+    test_helpers.h
+            Contains constants, macros, and helper functions used by the test cases.
+    test_errors.c
+            Contains a test created by this author, Hope Conyers, to test the functionality of the storage manager with either a pass or fail and a reason as to why it failed if so.
+    Makefile
+        Builds the test executable test_assign1 from test_assign1_1.c along with dberror.c and the storage manager implementation.
+
+In addition to the provided test cases, a custom test file (test_errors.c) created by the author was used to validate error handling behavior. These tests explicitly check:
+Opening a non-existing file
+Reading beyond the last page
+Writing to a non-existing page
+Closing an uninitialized file handle
+These tests help ensure that correct RC values are returned and that error messages are set appropriately.
+
+
+Functionality
+The storage manager supports both absolute and relative page addressing.
+    Absolute addressing
+        readBlock(pageNum, fHandle, memPage)reads the page at index pageNum.
+        writeBlock(pageNum, fHandle, memPage) writes data to the page at index pageNum.
+        If pageNum refers to a non-existing page, the functions return RC_READ_NON_EXISTING_PAGE.
+    Relative addressing (based on curPagePos)
+        readFirstBlock, readLastBlock
+        readPreviousBlock, readCurrentBlock, readNextBlock
+        For relative reads, the curPagePos is updated to the page that was successfully read. Attempts to read before the first page or beyond the last page result in RC_READ_NON_EXISTING_PAGE.
+
+Write and file expansion
+    writeCurrentBlock writes data to the current page position.
+    appendEmptyBlock increases the file size by one page, initializing the new page with zero bytes.
+    ensureCapacity(numberOfPages, fHandle) expands the file to at least numberOfPages pages if necessary.
+
+Error handling
+    All functions return appropriate RC values as defined in dberror.h. Errors such as invalid page access, file I/O failures, and attempts to read non-existent pages are handled explicitly.
+
+Assumptions and limitations
+    Page size is fixed and defined by PAGE_SIZE.
+    Files are accessed sequentially through a single file handle at a time.
+    Concurrency control and buffering are not handled in this module.
+
+
+Build and run
+In order to build and run the test_assign1_1.c file, please run the following commands:
+make #compile the code
+make run #run the tests
+make clean #clean up build files
+Screenshot is below of what should be the output:
+
+![alt text](screenshot1.png)
+
+In order to build and run the test_errors.c file, please run the following commands:
+
+gcc test_errors.c storage_mgr.c dberror.c -o test_errors #compiles all files
+./test_errors #run the test
+make clean #clean up build files
+Screenshot is below of what should be the output:
+
+![alt text](screenshot2.png)
+
+Debugging and memory-checking tools were used as needed to identify and resolve errors during implementation.
+
+Below is a link to a video via Loom which will run through the program.
+
+https://www.loom.com/share/cde58cbeea2a48198864cd5b6ab814b3
